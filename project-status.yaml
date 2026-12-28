@@ -1,0 +1,20 @@
+project: coloring-page
+version: 1.1.0
+builder_version: 1.7.1
+delivery:
+  mode: github
+migration:
+  source_version: 1.0.0
+  source_commit: 9a050b333560d63230c51c643d88c5451d443829
+  stage: local_verification_complete
+  host_acceptance: pending
+  github_ci: pending
+  release_ready: false
+  steps:
+    inventory: pass
+    project_model: pass
+    engine: pass
+    distributions: pass
+    documentation_hygiene: pass
+    local_final_verification: pass
+  next_step: review_github_pr_then_ci_and_host_acceptance

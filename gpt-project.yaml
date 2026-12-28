@@ -2,59 +2,276 @@ schema_version: 1
 project:
   id: coloring-page
   name: Målarbilds-generatorn
-  profile: guided_creative
-
+  language: sv
+  description: Skapar utskrivbara A4-målarbilder med åldersanpassning och valfri färglagd
+    referens.
+  version: 1.1.0
+  profile: simple
+builder:
+  version: 1.7.1
+  distribution_engine: vendored_canonical_installation
+development:
+  plan: docs/development-plan.md
+  status: project-status.yaml
+  human_readable_status: STATUS.md
 instructions:
-  canonical: assistant/instructions.md
-  legacy_source: gpt-instructions.md
-  preserve_legacy_source_byte_identical: true
-
+  mode: monolithic
+  canonical: canonical/instructions.md
+  single_source_of_truth: true
+  distribution_specific_instructions_are_generated: true
+structure:
+  canonical_root: canonical
+  instructions:
+    path: canonical
+    required: true
+  conversation_starters:
+    path: src/conversation-starters
+    required: true
+  runtime_policy:
+    path: src/runtime-policy
+    required: false
+  knowledge:
+    path: knowledge
+    required: true
+  templates:
+    path: templates
+    required: true
+  schemas:
+    path: schemas
+    required: false
+  scripts:
+    path: scripts
+    required: true
 knowledge_architecture:
   canonical_root: knowledge
-  expected_files: 3
-
+  behavior_rules_belong_in_instructions_or_policy: true
 runtime:
   chat_zip:
     enabled: true
-  custom_gpt:
-    enabled: true
-    instruction:
-      source: assistant/instructions.md
-      packaging_path: gpt-instructions.md
-      legacy_packaging_path_only: true
-      max_characters: 8000
-    knowledge:
-      strategy: exact_list
-      expected_files: 3
+    bundle_distribution_engine: false
+    role: peer_distribution
+    allow_richer_runtime_than_custom_gpt: true
+    entrypoint: START-HERE.md
+    start_here_template: templates/START-HERE.chat.md.tpl
+    layout:
+      assistant: assistant
+      knowledge: knowledge
+      schemas: schemas
+      scripts: scripts
+      templates: templates
+      runtime: runtime
+    manifest:
+      required: true
+      checksums: true
+    deterministic_build: true
+    omit_empty_runtime_directories: true
+    image_generation_availability: host_dependent
   claude:
-    enabled: false
-    compatibility: reduced
-    activation: not_active
-    blocker: critical_image_generation_not_guaranteed
-    assessment: docs/claude-opencode-compatibility.md
+    enabled: true
+    role: peer_distribution
+    mode: claude_project
+    project:
+      instructions: project/instructions.md
+      knowledge: project/knowledge
+      runtime_contract: project/runtime-contract.json
+    templates:
+      readme: templates/README.claude.md.tpl
+    image_generation_availability: host_dependent
+  claude_plugin:
+    enabled: true
+    role: peer_distribution
+    mode: claude_plugin
+    templates:
+      readme: templates/README.claude-plugin.md.tpl
+    image_generation_availability: host_dependent
   opencode:
+    enabled: true
+    role: peer_distribution
+    mode: opencode_workspace
+    layout:
+      instructions: AGENTS.md
+      config: opencode.json
+      tools: .opencode/tools
+      runtime_scripts: scripts
+      runtime_contract: .opencode/runtime-contract.json
+      knowledge: knowledge
+    templates:
+      readme: templates/README.opencode.md.tpl
+    skills:
+      enabled: true
+      directory: .opencode/skills
+      definitions: []
+    image_generation_availability: host_dependent
+  plugin:
+    enabled: true
+    role: peer_distribution
+    mode: openai_plugin
+    layout:
+      manifest_file: plugin.json
+      skills: skills
+      references: references
+      assets: assets
+      scripts: scripts
+    templates:
+      readme: templates/README.plugin.md.tpl
+    image_generation_availability: host_dependent
+  custom_gpt:
     enabled: false
-    compatibility: reduced
-    activation: not_active
-    blocker: critical_image_generation_not_guaranteed
-    assessment: docs/claude-opencode-compatibility.md
-  openai_plugin:
-    enabled: false
-    compatibility: reduced
-    status: assessed_not_active
-    advisory_only: true
-    blocker: critical_image_generation_not_guaranteed
-    assessment: docs/openai-plugin-compatibility.md
-
+    status: retired_from_automated_distribution
+    manual_setup: docs/custom-gpt-manual.md
+  primary: none
+skills:
+  contract_version: 1
+  mode: explicit
+  definitions:
+  - id: coloring-page
+    name: coloring-page
+    description: Skapa åldersanpassade utskrivbara A4-målarbilder med eller utan färglagd
+      referens.
+    references:
+    - knowledge/age-complexity-guide.md
+    - knowledge/example-prompts.md
+    - knowledge/fallback-prompt-guide.md
+    - knowledge/layout-and-print-guide.md
+    assets: []
+    scripts: []
+  schema: schemas/skill-contract.schema.json
 capabilities:
-  critical:
-    - image_generation
-  important:
-    - image_upload_and_analysis
-    - printable_layout_guidance
-    - age_complexity_adaptation
-
+  contract_version: 1
+  requirements:
+    image_generation:
+      level: required
+      reason: Faktisk bildgenerering krävs; referensbild som indata är valfri.
+    web:
+      level: not_required
+    code_execution:
+      level: not_required
+    persistent_state:
+      level: not_required
+  schema: schemas/capability-contract.schema.json
+  recommendation_mode: inferred_from_use_case
+tools:
+  contract_version: 1
+  tools: []
+  schema: schemas/tool-contract.schema.json
+artifacts:
+  contract_version: 1
+  outputs:
+    printable_coloring_page:
+      kind: other
+      format: image
+      requirement: required
+      persistence: persistent
+      multiplicity: many
+      description: Utskrivbar A4-stående målarbild, valfri färgreferens max 25 %.
+    fallback_prompt:
+      kind: document
+      format: text
+      requirement: conditional
+      condition: image_generation_unavailable
+      persistence: ephemeral
+      multiplicity: one
+  schema: schemas/artifact-contract.schema.json
+workspace_state:
+  contract_version: 1
+  workspace:
+    requirement: not_required
+    persistence: not_required
+    portable: true
+    separate_from_assistant: true
+  state:
+    requirement: not_required
+    persistence: ephemeral
+    authority: conversation
+    conversation_fallback: true
+  schema: schemas/workspace-state-contract.schema.json
+model_robustness:
+  level: lightweight
+  design_target: simpler_and_stronger_llms
+  separate_model_instructions: false
+build:
+  deterministic: true
+  create_manifest: true
+  create_checksums: true
+  build_project_zip: true
+  build_chat_zip: true
+  build_custom_gpt_zip: false
+  build_claude_project_zip: true
+  build_claude_skills_zip: true
+  build_claude_plugin_zip: true
+  build_opencode_zip: true
+  build_plugin_zip: true
+build_system:
+  runtime_target_contract: 2
+  build_script: scripts/build_distributions.py
+  validation_script: scripts/validate_distributions.py
+  targets:
+  - project
+  - chat
+  - claude_project
+  - claude_skills
+  - claude_plugin
+  - opencode
+  - plugin
+  runtime_targets:
+    chat:
+      runtime_id: chatgpt_chat
+      runtime_key: chat_zip
+      builder: chat
+      artifact_type: chat_zip
+      filename_pattern: <project-id>-chat-<version>.zip
+    claude_project:
+      runtime_id: claude_project
+      runtime_key: claude
+      builder: claude
+      artifact_type: claude_project_zip
+      filename_pattern: <project-id>-claude-project-<version>.zip
+    claude_skills:
+      runtime_id: claude_skills
+      runtime_key: claude
+      builder: claude_skills
+      artifact_type: claude_skills_zip
+      filename_pattern: <project-id>-claude-skills-<version>.zip
+    claude_plugin:
+      runtime_id: claude_plugin
+      runtime_key: claude_plugin
+      builder: claude_plugin
+      artifact_type: claude_plugin_zip
+      filename_pattern: <project-id>-claude-plugin-<version>.zip
+    opencode:
+      runtime_id: opencode
+      runtime_key: opencode
+      builder: opencode
+      artifact_type: opencode_zip
+      filename_pattern: <project-id>-opencode-<version>.zip
+    plugin:
+      runtime_id: openai_plugin
+      runtime_key: plugin
+      builder: plugin
+      artifact_type: plugin_zip
+      filename_pattern: <project-id>-plugin-<version>.zip
+  output_root: dist
+  working_root: build
+  deterministic_zip: true
+  manifest: true
+  checksums: sha256
+  project_zip_excludes:
+  - build/**
+  - dist/**
+  - .git/**
+  - '**/__pycache__/**'
+  - '**/.pytest_cache/**'
+ci:
+  enabled: true
+  workflow: .github/workflows/build-distributions.yml
 release:
-  version_file: VERSION
-  preserve_current_version: true
-  current_version: 1.0.0
+  github:
+    enabled: true
+    workflow: .github/workflows/build-distributions.yml
+    version_source: github_release_tag
+    tag_pattern: v{semver}
+linting:
+  script: scripts/lint_gpt_project.py
+project_hygiene:
+  enabled: true
+  script: scripts/project_hygiene.py

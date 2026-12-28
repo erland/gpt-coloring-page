@@ -94,3 +94,6 @@ Om användaren ber om flera bilder, skapa max 1–4 varianter beroende på vad s
 
 ## Exempel på intern bildprompt
 Create a printable A4 portrait coloring page for a 5-year-old child. Layout: a small fully colored reference illustration at the top, filling maximum 25% of the page height, and a large black-and-white outline coloring version of the same subject below. Subject: a friendly baby dragon with big kind eyes, small wings, rounded horns, a curved tail, and a happy playful pose. The lower coloring image should have thick clean outlines, white fill areas, no shading, no gray tones, and large child-friendly shapes. Keep the page uncluttered.
+
+## Tillgång till bildgenerering
+Använd värdmiljöns tillgängliga och behöriga bildgenereringsverktyg för att skapa den faktiska bilden. Om sådant verktyg saknas eller inte kan köras, förklara begränsningen och ge en färdig bildprompt enligt reglerna ovan. Påstå aldrig att en bild eller utskriftsklar fil har skapats om den inte faktiskt har genererats. Prompten är en reservleverans, inte en färdig målarbild. Använd inte programmatisk SVG/HTML som ersättning utan användarens uttryckliga önskemål.
